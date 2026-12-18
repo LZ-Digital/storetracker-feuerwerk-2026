@@ -43,24 +43,37 @@ function renderBase({ geo, projection, width, height, dpr }) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.beginPath();
+  // Bundesländer als ein Pfad
+  const path = new Path2D();
   for (const f of geo.features) {
     const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
     for (const poly of polys) {
       for (const ring of poly) {
         ring.forEach(([lon, lat], i) => {
           const [x, y] = projection.project(lon, lat);
-          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          i ? path.lineTo(x, y) : path.moveTo(x, y);
         });
-        ctx.closePath();
+        path.closePath();
       }
     }
   }
+  // Außengrenze: breite helle Linie zuerst, die Füllung deckt danach die innere Hälfte
+  // und alle Landesgrenzen ab. Mindestbreite, damit sie auf kleinen Handys sichtbar bleibt.
+  const mapW = projection.project(GERMANY_BOUNDS.maxLon, 51)[0] - projection.project(GERMANY_BOUNDS.minLon, 51)[0];
+  const k = mapW / 760;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(110,140,215,0.16)";
+  ctx.lineWidth = Math.max(6, 9 * k);
+  ctx.stroke(path); // weicher Schein
+  ctx.strokeStyle = "#4a62a3";
+  ctx.lineWidth = Math.max(2.4, 3 * k);
+  ctx.stroke(path);
   ctx.fillStyle = "#070d1f";
-  ctx.fill("evenodd");
-  ctx.strokeStyle = "#1b2747";
-  ctx.lineWidth = 0.75;
-  ctx.stroke();
+  ctx.fill(path, "evenodd");
+  // Landesgrenzen dezent
+  ctx.strokeStyle = "#1f2c52";
+  ctx.lineWidth = Math.max(0.6, 0.75 * k);
+  ctx.stroke(path);
   return c;
 }
 
