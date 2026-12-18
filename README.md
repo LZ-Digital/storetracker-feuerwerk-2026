@@ -15,6 +15,20 @@ Bestandsfilialen funkeln als Sterne, höchstens 80 gleichzeitig (bei 1080 px Kar
 
 - Live (GitHub Pages): https://lz-digital.github.io/storetracker-feuerwerk-2026/
 - Embed-Code: [`embed/snippet.html`](embed/snippet.html)
+
+## Einbetten im Artikel
+
+```html
+<div id="storecracker-2026"></div>
+<script src="https://lz-digital.github.io/storetracker-feuerwerk-2026/embed.js"></script>
+```
+
+`embed.js` baut die Grafik direkt in den Artikel, ohne iframe, in einem Shadow Root (Stile der Website wirken
+nicht hinein und umgekehrt). Daten, Schrift und Ton lädt es relativ zu seiner eigenen URL, deshalb die absolute
+GitHub-Pages-Adresse verwenden. Breite: Textspalte, höchstens 940 px. Höhe: Browserfenster abzüglich der festen
+Kopfleiste der LZ-Website (`.SiteHeaderSticky`, nur über 768 px Fensterbreite; mobil blendet sie sich aus).
+Fehlt der `div`, legt das Script ihn selbst hinter sich an. Lässt das CMS kein `<script>` zu: iframe aus
+`embed/snippet.html`.
 - Konzept: `lz-storetracker_v2/docs/superpowers/specs/2026-12-18-jahresfeuerwerk-design.md`
 
 ## Lokal starten
@@ -25,7 +39,7 @@ npm run serve          # http://localhost:3000
 npm test               # Logik-Tests (node:test)
 ```
 
-Formate über den Parameter `?format=`: `embed` (Standard: volle Viewport-Höhe; ab Seitenverhältnis 16:10 und 720 px Breite Text links/Karte rechts, sonst gestapelt), `16x9`, `1x1`, `9x16` (Videos).
+Formate über den Parameter `?format=`: `embed` (Standard: volle Fensterhöhe; ist die Grafik flacher als 16:10 und mind. 720 px breit, Text links/Karte rechts, sonst gestapelt; maßgeblich ist die Größe der Grafik, nicht des Fensters), `16x9`, `1x1`, `9x16` (Videos).
 
 Start der Animation: Auf Geräten mit Maus, sobald der Mauszeiger das Embed berührt (oder es den Tastaturfokus
 bekommt), danach läuft sie weiter. Auf Touch-Geräten, sobald das Embed zur Hälfte sichtbar ist.
@@ -65,13 +79,17 @@ Microsoft Edge verwendet, alternativ `--browser chromium` nach `npx playwright i
 ## Aufbau
 
 ```
-index.html, style.css   Seite und Layouts je Format
+index.html, style.css   eigenständige Seite (auch für iframe und Video), Layouts je Format
+embed.js                Script-Embed für Artikel (Shadow Root)
 src/prng.js             deterministischer Zufall
 src/timeline.js         Zeitplan (3 s Intro, 5 s/Monat, 5 s Outro), Jitter, Abspieluhr
 src/projection.js       lat/lon → Pixel
 src/fireworks.js        Rakete, Funken, Nachglühen, Sterne (reine Funktionen der Zeit)
 src/render.js           Canvas-Zeichnen
-src/main.js             Laden, Bedienung, Autoplay, window.__renderFrame für das Video
+src/markup.js           Markup der Grafik (eine Quelle für Seite und Embed)
+src/app.js              mount(): Laden, Bedienung, Autoplay
+src/layout.js           Layoutregeln nach Größe der Grafik, Abzug für die Kopfleiste
+src/main.js             eigenständige Seite: Format aus der URL, window.__renderFrame für das Video
 src/sound.js            Ton-Knopf der Webseite (Web Audio, synchron zur Animation)
 audio/feuerwerk-2026.m4a  Tonspur der Webseite (npm run audio)
 data/data.json          Export aus dem StoreTracker

@@ -11,10 +11,22 @@
   font-display: block;
 }
 
+/* Script-Embed: die Grafik steckt in einem Shadow Root, Stile der Website wirken nicht hinein */
+:host {
+  all: initial;
+  display: block;
+  width: 100%;
+  max-width: 940px;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: #02040a; }
-body {
+/* .app: Container der Grafik; Breiten-Regeln unten (@container) beziehen sich auf ihn, nicht aufs Fenster */
+.app {
+  container: sc / inline-size;
+  background: #02040a;
   font-family: "Noto Sans JP", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: normal;
+  text-align: left;
   color: #e8eefc;
   -webkit-font-smoothing: antialiased;
 }
@@ -29,7 +41,7 @@ body {
   aspect-ratio: 4 / 5;
   background: linear-gradient(#02040a, #0b1630);
 }
-canvas#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%; }
 .head, .foot, .map-area { position: relative; z-index: 1; min-width: 0; }
 
 .title {
@@ -93,9 +105,9 @@ canvas#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
   cursor: pointer;
 }
 .controls .ico { width: 55%; height: 55%; display: block; margin: auto; }
-#soundBtn .snd-on, #soundBtn[aria-pressed="true"] .snd-off { display: none; }
-#soundBtn[aria-pressed="true"] .snd-on { display: block; }
-#soundBtn[aria-busy="true"] { opacity: 0.5; cursor: progress; }
+[data-el="soundBtn"] .snd-on, [data-el="soundBtn"][aria-pressed="true"] .snd-off { display: none; }
+[data-el="soundBtn"][aria-pressed="true"] .snd-on { display: block; }
+[data-el="soundBtn"][aria-busy="true"] { opacity: 0.5; cursor: progress; }
 .controls button:focus-visible { outline: 2px solid #F59E0B; outline-offset: 2px; }
 .timeline {
   list-style: none;
@@ -132,14 +144,15 @@ canvas#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
   line-height: 1.4;
 }
 
-/* Embed: füllt die volle Höhe des Viewports (im iframe: dessen Höhe).
+/* Embed: füllt die Höhe des Browserfensters (im iframe: dessen Höhe), abzüglich einer festen
+   Kopfleiste der Website (--sc-offset, setzt embed.js).
    Standard: gestapelt (Titel oben, Karte Mitte, Legende unten).
-   In flachen Fenstern (ab 16:10, mind. 720 px breit): Text links, Karte rechts.
-   --u setzt main.js passend zum Layout. */
+   Flache Fläche (ab 16:10, mind. 720 px breit): Klasse .side, Text links, Karte rechts.
+   .side und --u setzt app.js nach der Größe der Grafik. */
 .stage.f-embed {
   aspect-ratio: auto;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - var(--sc-offset, 0px));
+  height: calc(100dvh - var(--sc-offset, 0px));
   grid-template-rows: auto 1fr auto;
   padding: calc(var(--u) * 48) calc(var(--u) * 56) calc(var(--u) * 40);
 }
@@ -150,23 +163,21 @@ canvas#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage.f-embed .pending { font-size: max(10px, calc(var(--u) * 19)); }
 .stage.f-embed .source { font-size: max(10px, calc(var(--u) * 17)); }
 
-@media (min-aspect-ratio: 16/10) and (min-width: 720px) {
-  .stage.f-embed {
-    grid-template-columns: 57% 43%;
-    grid-template-rows: 1fr auto;
-    padding: calc(var(--u) * 56) calc(var(--u) * 64);
-  }
-  .stage.f-embed .head { grid-column: 1; grid-row: 1; align-self: start; }
-  .stage.f-embed .foot { grid-column: 1; grid-row: 2; padding-right: calc(var(--u) * 40); }
-  .stage.f-embed .map-area { grid-column: 2; grid-row: 1 / span 2; }
-  .stage.f-embed .title { font-size: calc(var(--u) * 68); }
-  .stage.f-embed .month { font-size: calc(var(--u) * 52); }
-  .stage.f-embed .legend { font-size: max(11px, calc(var(--u) * 26)); gap: calc(var(--u) * 22); }
-  .stage.f-embed .timeline { font-size: max(11px, calc(var(--u) * 25)); }
-  .stage.f-embed .pending { font-size: max(10px, calc(var(--u) * 22)); }
-  .stage.f-embed .source { font-size: max(10px, calc(var(--u) * 21)); }
-  .stage.f-embed .controls button { width: calc(var(--u) * 64); height: calc(var(--u) * 64); font-size: max(13px, calc(var(--u) * 28)); }
+.stage.f-embed.side {
+  grid-template-columns: 57% 43%;
+  grid-template-rows: 1fr auto;
+  padding: calc(var(--u) * 56) calc(var(--u) * 64);
 }
+.stage.f-embed.side .head { grid-column: 1; grid-row: 1; align-self: start; }
+.stage.f-embed.side .foot { grid-column: 1; grid-row: 2; padding-right: calc(var(--u) * 40); }
+.stage.f-embed.side .map-area { grid-column: 2; grid-row: 1 / span 2; }
+.stage.f-embed.side .title { font-size: calc(var(--u) * 68); }
+.stage.f-embed.side .month { font-size: calc(var(--u) * 52); }
+.stage.f-embed.side .legend { font-size: max(11px, calc(var(--u) * 26)); gap: calc(var(--u) * 22); }
+.stage.f-embed.side .timeline { font-size: max(11px, calc(var(--u) * 25)); }
+.stage.f-embed.side .pending { font-size: max(10px, calc(var(--u) * 22)); }
+.stage.f-embed.side .source { font-size: max(10px, calc(var(--u) * 21)); }
+.stage.f-embed.side .controls button { width: calc(var(--u) * 64); height: calc(var(--u) * 64); font-size: max(13px, calc(var(--u) * 28)); }
 
 /* 1:1: Titel oben, Karte Mitte, Legende unten */
 .stage.f-1x1 {
@@ -203,10 +214,9 @@ canvas#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage.f-9x16 .legend { font-size: calc(var(--u) * 26); gap: calc(var(--u) * 20); }
 
 /* Video-Rendering: feste Pixelgröße, keine Bedienung */
-body.render { overflow: hidden; }
-body.render .controls { display: none; }
+.stage.render .controls { display: none; }
 
-@media (max-width: 480px) {
+@container sc (max-width: 480px) {
   .stage.f-embed .legend { font-size: 10px; gap: 8px; }
   .stage.f-embed .legend li { gap: 4px; }
   .stage.f-embed .dot { width: 7px; height: 7px; }
@@ -216,16 +226,16 @@ body.render .controls { display: none; }
   .stage.f-embed .title { font-size: 22px; }
   .stage.f-embed .month { font-size: 18px; }
 }
-@media (max-width: 400px) {
+@container sc (max-width: 400px) {
   .stage.f-embed .timeline .long { display: none; }
   .stage.f-embed .timeline .short { display: inline; }
 }
 /* Sehr schmale Embeds: Legende in gleichmäßigen Spalten (2, bei extrem schmal 1) */
-@media (max-width: 380px) {
+@container sc (max-width: 380px) {
   .stage.f-embed .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 4px 8px; }
 }
 /* Unter 360 px: Knöpfe in eigener Zeile, Zeitleiste darunter in voller Breite */
-@media (max-width: 359px) {
+@container sc (max-width: 359px) {
   .stage.f-embed .bar { flex-wrap: wrap; row-gap: 8px; }
   .stage.f-embed .timeline { flex: 1 1 100%; }
   .stage.f-embed .controls button { width: 30px; height: 30px; min-width: 30px; min-height: 30px; font-size: 12px; }

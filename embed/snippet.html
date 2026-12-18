@@ -1,8 +1,13 @@
-<!-- StoreCracker 2026: Embed für Artikel. Volle Breite der Textspalte (max. 940 px), volle Höhe des Browserfensters.
-     width/height stehen zusätzlich als Attribute, falls das CMS das style-Attribut entfernt (dann 720 px hoch).
-     Das Layout passt sich an: in flachen Fenstern Text links/Karte rechts, sonst gestapelt. -->
+<!-- StoreCracker 2026: Embed für Artikel (ohne iframe), in den HTML-Block des CMS kopieren.
+     Breite: Textspalte (max. 940 px). Höhe: Browserfenster abzüglich der festen LZ-Kopfleiste (nur Desktop).
+     Das Layout richtet sich nach der Größe der Grafik: flach und breit Text links/Karte rechts, sonst gestapelt. -->
+<div id="storecracker-2026"></div>
+<script src="https://lz-digital.github.io/storetracker-feuerwerk-2026/embed.js"></script>
+
+<!-- Rückfall, falls das CMS kein <script> zulässt: iframe (volle Fensterhöhe).
 <iframe src="https://lz-digital.github.io/storetracker-feuerwerk-2026/"
         title="StoreCracker 2026: Filialveränderungen im Handel als Feuerwerk"
         width="100%" height="720"
         style="width:100%;max-width:940px;height:100vh;height:100dvh;border:0;display:block"
         frameborder="0" scrolling="no" loading="lazy"></iframe>
+-->
