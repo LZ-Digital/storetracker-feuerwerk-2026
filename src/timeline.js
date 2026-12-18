@@ -39,8 +39,8 @@ export function monthAt(timeline, t) {
 }
 
 /** Automatisch fortsetzen (Scrollen, Tab-Wechsel) nur, wenn nicht bewusst pausiert und nicht am Ende. */
-export function shouldAutoResume({ userPaused, t, duration }) {
-  return !userPaused && t < duration;
+export function shouldAutoResume({ userPaused, t, duration, waitingForPointer = false }) {
+  return !userPaused && !waitingForPointer && t < duration;
 }
 
 /** Abspieluhr, die nur im Zustand „playing“ fortschreitet (Pause bei Tab-Wechsel / Scrollen). */

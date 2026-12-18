@@ -132,6 +132,8 @@ function tick(now) {
   raf = clock.playing ? requestAnimationFrame(tick) : 0;
 }
 function play() {
+  waitingForPointer = false;
+  document.getElementById("hint").hidden = true;
   if (clock.time(performance.now()) >= timeline.duration) clock.seek(0);
   clock.play(performance.now());
   sound.start(clock.time(performance.now())); // auch nach Sprung/Neustart: Ton setzt an der neuen Stelle an
@@ -140,8 +142,11 @@ function play() {
 }
 /** Automatisches Fortsetzen (Scrollen, Tab-Wechsel): nicht nach bewusstem Pausieren, nicht nach dem Ende. */
 let userPaused = false;
+// Desktop mit Maus: erst starten, wenn der Mauszeiger das Embed berührt (oder es den Tastaturfokus bekommt).
+// Touch-Geräte haben keinen Mauszeiger: dort startet die Animation wie bisher beim Sichtbarwerden.
+let waitingForPointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 function resume() {
-  if (shouldAutoResume({ userPaused, t: clock.time(performance.now()), duration: timeline.duration })) play();
+  if (shouldAutoResume({ userPaused, waitingForPointer, t: clock.time(performance.now()), duration: timeline.duration })) play();
 }
 function pause() {
   clock.pause(performance.now());
@@ -205,6 +210,15 @@ async function init() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause(); else if (visible) resume();
   });
+  if (waitingForPointer) {
+    document.getElementById("hint").hidden = false;
+    const start = () => {
+      if (!waitingForPointer) return;
+      waitingForPointer = false;
+      if (visible && !document.hidden) resume();
+    };
+    for (const type of ["pointerenter", "pointermove", "focusin"]) stage.addEventListener(type, start);
+  }
   new ResizeObserver(() => {
     layout();
     if (!clock.playing) renderFrame(clock.time(performance.now()));

@@ -82,3 +82,10 @@ test("Autoplay respektiert bewusstes Pausieren und das Ende", () => {
   assert.equal(shouldAutoResume({ userPaused: true, t: 10, duration: 63 }), false);
   assert.equal(shouldAutoResume({ userPaused: false, t: 63, duration: 63 }), false);
 });
+
+test("Mit Maus: kein Autoplay, bevor der Mauszeiger das Embed berührt hat", () => {
+  assert.equal(shouldAutoResume({ userPaused: false, t: 0, duration: 63, waitingForPointer: true }), false);
+  assert.equal(shouldAutoResume({ userPaused: false, t: 0, duration: 63, waitingForPointer: false }), true);
+  // ohne Angabe (Touch-Geräte): wie bisher beim Sichtbarwerden
+  assert.equal(shouldAutoResume({ userPaused: false, t: 0, duration: 63 }), true);
+});

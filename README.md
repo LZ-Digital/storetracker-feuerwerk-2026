@@ -27,6 +27,9 @@ npm test               # Logik-Tests (node:test)
 
 Formate über den Parameter `?format=`: `embed` (Standard: volle Viewport-Höhe; ab Seitenverhältnis 16:10 und 720 px Breite Text links/Karte rechts, sonst gestapelt), `16x9`, `1x1`, `9x16` (Videos).
 
+Start der Animation: Auf Geräten mit Maus, sobald der Mauszeiger das Embed berührt (oder es den Tastaturfokus
+bekommt), danach läuft sie weiter. Auf Touch-Geräten, sobald das Embed zur Hälfte sichtbar ist.
+
 ## Videos rendern
 
 Während der Server läuft (Port 3000; mit `npm run serve` ggf. `--url http://localhost:3000/` angeben):
