@@ -5,7 +5,7 @@ import { FINALE } from "./finale.js";
 export const INTRO = 3;    // Sekunden
 export const MONTH = 5;    // Sekunden pro Monat
 export const JITTER = 0.85; // Anteil des Monatsslots, über den die Raketen verteilt werden
-export const FINALE_DELAY = 4; // Sekunden: letztes Nachglühen und kurze Pause vor dem Schlusstext
+export const FINALE_DELAY = 2.5; // Sekunden: Die letzten Raketen verglühen, während der Schlusstext einblendet
 export const OUTRO = FINALE_DELAY + FINALE; // Sekunden
 
 export function buildTimeline(data) {

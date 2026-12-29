@@ -84,6 +84,19 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
 .replay-icon svg { width: 60%; height: 60%; display: block; }
 .replay:hover .replay-icon { background: #fff; }
 .replay:focus-visible { outline: 2px solid #F59E0B; outline-offset: 2px; }
+/* Bei Pause: großer Play-Knopf in der Kartenmitte (Position setzt app.js) */
+.big-play {
+  position: absolute; left: var(--map-x, 50%); top: var(--map-y, 50%); transform: translate(-50%, -50%);
+  z-index: 3; display: grid; place-items: center;
+  width: max(84px, calc(var(--u) * 170)); aspect-ratio: 1; padding: 0;
+  border: 1px solid #33456f; border-radius: 50%;
+  background: rgba(232, 238, 252, 0.92); color: #0b1630; cursor: pointer;
+  box-shadow: 0 0 0 calc(var(--u) * 14) rgba(11, 22, 48, 0.55);
+}
+.big-play[hidden] { display: none; }
+.big-play svg { width: 62%; height: 62%; display: block; }
+.big-play:hover { background: #fff; }
+.big-play:focus-visible { outline: 2px solid #F59E0B; outline-offset: 2px; }
 .month {
   font-weight: 400;
   font-size: calc(var(--u) * 44);
@@ -241,8 +254,14 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
 
 /* Mobil: Zeitleiste in voller Breite, Knöpfe in eigener Zeile darunter */
 @container sc (max-width: 600px) {
-  .stage.f-embed .bar { flex-wrap: wrap; row-gap: 10px; }
+  .stage.f-embed .bar { flex-wrap: wrap; }
   .stage.f-embed .timeline { order: -1; flex: 1 1 100%; }
+  /* Große Tippflächen: Der Abstand über und unter dem Balken gehört zum Monatsknopf */
+  .stage.f-embed .timeline li { padding: 0; }
+  .stage.f-embed .timeline li::before, .stage.f-embed .timeline li::after { top: 12px; height: 5px; }
+  .stage.f-embed .timeline li > button { padding: 24px 0 12px; }
+  .stage.f-embed .timeline li.static { padding: 24px 0 12px; }
+  .stage.f-embed .bar { margin-top: 4px; row-gap: 4px; }
   .stage.f-embed .controls { flex: 1 1 100%; justify-content: center; gap: 14px; }
   .stage.f-embed .controls button { width: 40px; height: 40px; font-size: 16px; }
 }
@@ -250,13 +269,13 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
   .stage.f-embed .legend { font-size: 10px; gap: 8px; }
   .stage.f-embed .legend li { gap: 4px; }
   .stage.f-embed .dot { width: 7px; height: 7px; }
-  .stage.f-embed .timeline { font-size: 12px; }
+  .stage.f-embed .timeline { font-size: 13px; }
   .stage.f-embed .pending { font-size: 10px; }
   .stage.f-embed .source { font-size: 10px; }
   .stage.f-embed .title { font-size: 22px; }
   .stage.f-embed .month { font-size: 18px; }
 }
-@container sc (max-width: 330px) {
+@container sc (max-width: 350px) {
   .stage.f-embed .timeline .long { display: none; }
   .stage.f-embed .timeline .short { display: inline; }
 }

@@ -15,11 +15,11 @@ function sampleData(months = 11) {
 }
 
 test("Konstanten laut Spec", () => {
-  assert.deepEqual([INTRO, MONTH, JITTER, OUTRO], [3, 5, 0.85, 18]);
+  assert.deepEqual([INTRO, MONTH, JITTER, OUTRO], [3, 5, 0.85, 19.5]);
 });
 
 test("Dauer bei 11 Monaten", () => {
-  assert.equal(buildTimeline(sampleData()).duration, 3 + 55 + 18);
+  assert.equal(buildTimeline(sampleData()).duration, 3 + 55 + 19.5);
 });
 
 test("t0 liegt im Jitter-Fenster des Monats", () => {

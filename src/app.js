@@ -30,6 +30,7 @@ export function mount(root, { base = "", format = "embed", renderMode = false } 
   const restartBtn = $("restartBtn");
   const soundBtn = $("soundBtn");
   const replayBtn = $("replayBtn");
+  const bigPlayBtn = $("bigPlayBtn");
   const sound = new Sound(base + "audio/feuerwerk-2026.m4a");
 
   stage.classList.add(`f-${format}`);
@@ -57,6 +58,9 @@ export function mount(root, { base = "", format = "embed", renderMode = false } 
     const mr = $("mapArea").getBoundingClientRect();
     const sr = stage.getBoundingClientRect();
     const mapBox = { x: mr.left - sr.left, y: mr.top - sr.top, w: mr.width, h: mr.height };
+    // Großer Play-Knopf bei Pause: Kartenmitte
+    stage.style.setProperty("--map-x", `${mapBox.x + mapBox.w / 2}px`);
+    stage.style.setProperty("--map-y", `${mapBox.y + mapBox.h / 2}px`);
     // Play-Knopf am Ende: mittig zur Karte, unterhalb des Schlusstexts
     stage.style.setProperty("--replay-x", `${mapBox.x + mapBox.w / 2}px`);
     stage.style.setProperty("--replay-y", `${mapBox.y + mapBox.h * 0.83}px`);
@@ -205,6 +209,8 @@ export function mount(root, { base = "", format = "embed", renderMode = false } 
   function setPlayIcon() {
     playBtn.textContent = clock.playing ? "❚❚" : "▶";
     playBtn.setAttribute("aria-label", clock.playing ? "Pausieren" : "Abspielen");
+    // Nur nach bewusstem Pausieren: Beim Scrollen und Tab-Wechsel geht es von selbst weiter
+    bigPlayBtn.hidden = clock.playing || !userPaused;
   }
 
   async function init() {
@@ -238,6 +244,11 @@ export function mount(root, { base = "", format = "embed", renderMode = false } 
     const restart = () => { clock.seek(0); userPaused = false; play(); };
     restartBtn.addEventListener("click", restart);
     replayBtn.addEventListener("click", restart);
+    bigPlayBtn.addEventListener("click", () => {
+      userPaused = false;
+      playBtn.focus({ preventScroll: true }); // der große Knopf verschwindet: Tastaturfokus nicht verlieren
+      play();
+    });
     soundBtn.addEventListener("click", async () => {
       soundWanted = !sound.enabled;
       if (soundWanted) {

@@ -2,11 +2,12 @@
 // Wie das Feuerwerk eine reine Funktion der Zeit (Einzelbilder fürs Video sind identisch zur Webseite).
 import { mulberry32, seedFromKey } from "./prng.js";
 
-export const LINES = ["Die LZ", "wünscht", "frohes\nNeues Jahr"];
-export const LINE = 4.2;   // s pro Zeile, inklusive Ein- und Ausblenden
-export const FADE = 1.4;   // s
-export const HOLD = 5.6;   // s, die die letzte Zeile bis zum Ende der Animation steht
+export const LINES = ["Die LZ", "wünscht", "alles Gute\nfür 2027"];
+export const LINE = 5.4;   // s pro Zeile, inklusive Ein- und Ausblenden
+export const FADE = 2.0;   // s
+export const HOLD = 6.2;   // s, die die letzte Zeile bis zum Ende der Animation steht
 export const FINALE = (LINES.length - 1) * LINE + HOLD;
+export const BIG = 1.35;   // Größe der Jahreszahl gegenüber dem übrigen Text
 
 const SPARK_LIFE = 0.45;   // s
 const SPARKS_PER_POINT = 5;
@@ -47,24 +48,39 @@ export function thinPoints(points, d, key) {
   return out;
 }
 
+/** Zerlegt eine Textzeile in Abschnitte; Jahreszahlen bekommen den Größenfaktor BIG. */
+export function segments(row) {
+  return row.split(/(\d{4})/).filter(Boolean).map((text) => ({ text, scale: /^\d{4}$/.test(text) ? BIG : 1 }));
+}
+
 /** Setzt die Texte mittig auf die Karte; "\n" trennt Zeilen, die gemeinsam erscheinen. */
 export function buildFinale(box) {
   const c = document.createElement("canvas");
   const ctx = c.getContext("2d", { willReadFrequently: true });
   const font = (size) => `500 ${size}px ${FONT}`;
-  const k = 3, leading = 1.12; // Überabtastung, damit die Punkte der Schriftform genau folgen; Zeilenabstand in em
+  const k = 3, leading = 1.12, cap = 0.73; // Überabtastung, damit die Punkte der Schriftform genau folgen; Zeilenabstand und Versalhöhe in em
   const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
   return LINES.map((text) => {
-    const rows = text.split("\n");
     ctx.font = font(100);
-    const width = Math.max(...rows.map((r) => ctx.measureText(r).width / 100)); // in em
+    let base = 0;
+    const rows = text.split("\n").map((r, i) => {
+      const segs = segments(r).map((seg) => ({ ...seg, w: (ctx.measureText(seg.text).width / 100) * seg.scale })); // in em
+      const scale = Math.max(...segs.map((seg) => seg.scale));
+      base += i === 0 ? cap * scale : leading + cap * (scale - 1); // Grundlinie; größere Ziffern brauchen mehr Abstand nach oben
+      return { segs, base, w: segs.reduce((sum, seg) => sum + seg.w, 0) };
+    });
+    const width = Math.max(...rows.map((r) => r.w));
     const size = Math.min((box.w * 0.92) / width, box.h * 0.18);
     c.width = Math.ceil((width * size + 8) * k);
-    c.height = Math.ceil(size * (rows.length * leading + 0.4) * k);
-    ctx.font = font(size * k);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    rows.forEach((r, i) => ctx.fillText(r, c.width / 2, c.height / 2 + (i - (rows.length - 1) / 2) * leading * size * k));
+    c.height = Math.ceil(size * (base + 0.8) * k);
+    for (const r of rows) {
+      let x = c.width / 2 - (r.w / 2) * size * k;
+      for (const seg of r.segs) {
+        ctx.font = font(size * seg.scale * k);
+        ctx.fillText(seg.text, x, c.height / 2 + (r.base - base / 2) * size * k);
+        x += seg.w * size * k;
+      }
+    }
     const px = ctx.getImageData(0, 0, c.width, c.height).data;
     const inside = [];
     for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) {

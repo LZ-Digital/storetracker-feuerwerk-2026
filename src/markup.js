@@ -13,8 +13,12 @@ export const MARKUP = `
     <span>Noch einmal abspielen?</span>
   </button>
 
+  <button type="button" class="big-play" data-el="bigPlayBtn" aria-label="Weiter abspielen" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+  </button>
+
   <div class="map-area" data-el="mapArea" role="img"
-       aria-label="Animierte Deutschlandkarte: Filialveränderungen im Handel 2026 als Feuerwerk, Monat für Monat. Zum Schluss: Die LZ wünscht frohes Neues Jahr.">
+       aria-label="Animierte Deutschlandkarte: Filialveränderungen im Handel 2026 als Feuerwerk, Monat für Monat. Zum Schluss: Die LZ wünscht alles Gute für 2027.">
     <p class="hint" data-el="hint" hidden>Zum Starten mit der Maus auf die Karte</p>
   </div>
 
