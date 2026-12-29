@@ -1,3 +1,5 @@
 node_modules/
 video/out/
 video/frames/
+# Lizenzierte Aufnahme (Mixkit): darf nicht einzeln weitergegeben werden, also nicht ins Repo
+video/samples/

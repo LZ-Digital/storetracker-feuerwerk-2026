@@ -1,6 +1,6 @@
 # StoreCracker 2026 – Jahresfeuerwerk
 
-Jahresrückblick der LZ: Die Veränderungen in den Filialnetzen von 19 Handelsketten im Jahr 2026
+Jahresrückblick der LZ: Die Veränderungen in den Filialnetzen von 15 Handelsketten im Jahr 2026
 laufen auf einer nächtlichen Deutschlandkarte als Feuerwerk ab. Die Daten stammen aus dem LZ StoreTracker.
 
 | Farbe | Ereignis |
@@ -54,13 +54,21 @@ node video/render.mjs --format 1x1    # LinkedIn, Instagram-Feed
 node video/render.mjs --format 9x16   # Reels, Stories
 ```
 
-Die Ausgabe liegt unter `video/out/` (nicht im Repo), als H.264 mit 30 fps und AAC-Ton. Der Ton wird
-synthetisch erzeugt (`video/audio.mjs`, keine Samples): Zischen beim Aufstieg, Knall und Knistern bei der
-Explosion, im Stereobild nach West/Ost verteilt. In dichten Monaten wird jede Rakete leiser, damit es nicht
-nach Dauerbeschuss klingt. `--no-audio` rendert ohne Ton.
+Die Ausgabe liegt unter `video/out/` (nicht im Repo), als H.264 mit 30 fps und AAC-Ton. `--no-audio` rendert ohne Ton.
 
-Auf der Webseite ist der Ton standardmäßig aus; der Lautsprecher-Knopf lädt `audio/feuerwerk-2026.m4a`
-(dieselbe Tonspur, ca. 1 MB) und spielt sie synchron zur Animation. Neu erzeugen mit `npm run audio`. Die Animation ist
+### Ton
+
+`video/audio.mjs` mischt für jede Rakete eine Aufnahme ein: Pfeifen beim Aufstieg, Knall bei der Explosion, im
+Stereobild nach West/Ost verteilt und bewusst sehr leise (`TARGET_RMS_DB`). In dichten Monaten wird jede Rakete leiser.
+
+Die Aufnahme stammt von Mixkit („Sound Effects Free License“, https://mixkit.co/license/#sfxFree). Die Lizenz erlaubt
+die Nutzung in der fertigen Grafik, **verbietet aber, die Einzeldatei weiterzugeben**, auch als Quelldatei. Sie liegt
+deshalb nur lokal unter `video/samples/storecracker.wav` (per `.gitignore` ausgeschlossen) und darf nicht committet
+werden. Für `npm run audio` und das Video-Rendering muss sie dort liegen, die Tests laufen ohne sie.
+
+Auf der Webseite ist der Ton standardmäßig an. Browser erlauben ihn aber erst nach einem Klick, Tippen oder Tastendruck
+auf der Seite; bis dahin läuft die Animation stumm. Dann lädt sie `audio/feuerwerk-2026.m4a` (dieselbe Tonspur, ca. 1 MB)
+und spielt sie synchron ab. Der Lautsprecher-Knopf schaltet den Ton aus und wieder ein. Neu erzeugen mit `npm run audio`. Die Animation ist
 deterministisch, jedes Video sieht also genau so aus wie die Webseite. Standardmäßig wird der installierte
 Microsoft Edge verwendet, alternativ `--browser chromium` nach `npx playwright install chromium`.
 
@@ -82,9 +90,10 @@ Microsoft Edge verwendet, alternativ `--browser chromium` nach `npx playwright i
 index.html, style.css   eigenständige Seite (auch für iframe und Video), Layouts je Format
 embed.js                Script-Embed für Artikel (Shadow Root)
 src/prng.js             deterministischer Zufall
-src/timeline.js         Zeitplan (3 s Intro, 5 s/Monat, 5 s Outro), Jitter, Abspieluhr
+src/timeline.js         Zeitplan (3 s Intro, 5 s/Monat, Outro mit Schlusstext), Jitter, Abspieluhr
 src/projection.js       lat/lon → Pixel
 src/fireworks.js        Rakete, Funken, Nachglühen, Sterne (reine Funktionen der Zeit)
+src/finale.js           Schlusstext aus Wunderkerzen
 src/render.js           Canvas-Zeichnen
 src/markup.js           Markup der Grafik (eine Quelle für Seite und Embed)
 src/app.js              mount(): Laden, Bedienung, Autoplay

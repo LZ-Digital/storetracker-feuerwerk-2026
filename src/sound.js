@@ -1,6 +1,6 @@
 // Ton für die Webseite: dieselbe Tonspur wie im Video (audio/feuerwerk-2026.m4a, erzeugt mit `npm run audio`).
-// Standardmäßig aus; erst ein Klick auf den Lautsprecher lädt die Datei und schaltet den Ton ein
-// (Browser erlauben Ton ohnehin erst nach einer Nutzeraktion).
+// Standardmäßig an: app.js schaltet ihn ein, sobald der Browser Ton erlaubt (nach der ersten Nutzeraktion).
+// Erst dann wird die Datei geladen.
 // Web Audio statt <audio>: start(0, t) setzt sample-genau an der Animationszeit an.
 
 export class Sound {

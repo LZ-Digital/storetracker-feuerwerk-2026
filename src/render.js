@@ -4,6 +4,7 @@ import {
   COLORS, FLIGHT, BURST, AFTERGLOW,
   eventPhase, rocketState, sparkCount, sparks, glowAlpha, activeStars, thinStars,
 } from "./fireworks.js";
+import { buildFinale, drawFinale } from "./finale.js";
 
 const LIFETIME = FLIGHT + BURST + AFTERGLOW;
 const STAR_COLOR = "207,224,255";
@@ -27,7 +28,7 @@ export function buildState({ timeline, data, geo, width, height, mapBox, dpr }) 
   const events = assignSparkCounts(timeline.events).map((e) => ({ ...e, xy: projection.project(e.lon, e.lat) }));
   const stars = thinStars(data.stars).map(([lat, lon]) => projection.project(lon, lat));
   const base = renderBase({ geo, projection, width, height, dpr });
-  return { timeline, events, stars, width, height, dpr, scale, mapWidth, base };
+  return { timeline, events, stars, width, height, dpr, scale, mapWidth, base, finale: buildFinale(mapBox) };
 }
 
 /** Hintergrund und Karte einmal vorrendern. */
@@ -189,6 +190,7 @@ export function drawFrame(ctx, state, t) {
     }
   }
   ctx.globalCompositeOperation = "source-over";
+  drawFinale(ctx, state.finale, t - state.timeline.finaleStart);
 }
 
 /** Standbild für prefers-reduced-motion: alle Ereignisse als Punkte. */

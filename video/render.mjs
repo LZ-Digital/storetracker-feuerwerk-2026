@@ -3,7 +3,7 @@
 //   npm run serve            (in einem zweiten Terminal; oder eigener Server auf --url)
 //   node video/render.mjs --format 9x16 [--fps 30] [--url http://127.0.0.1:3000/] [--no-audio]
 //
-// Ausgabe: video/out/feuerwerk-2026-<format>.mp4 mit synthetischer Feuerwerks-Tonspur (video/audio.mjs)
+// Ausgabe: video/out/feuerwerk-2026-<format>.mp4 mit Feuerwerks-Tonspur (video/audio.mjs)
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import ffmpegPath from "ffmpeg-static";
 import { buildTimeline } from "../src/timeline.js";
-import { synthesize, writeWav } from "./audio.mjs";
+import { readSample, synthesize, writeWav } from "./audio.mjs";
 
 const SIZES = { "16x9": [1920, 1080], "1x1": [1080, 1080], "9x16": [1080, 1920] };
 
@@ -34,11 +34,11 @@ const outDir = join(dirname(fileURLToPath(import.meta.url)), "out");
 mkdirSync(outDir, { recursive: true });
 const outFile = join(outDir, `feuerwerk-2026-${format}.mp4`);
 const withAudio = !values["no-audio"];
-const wavFile = join(outDir, "feuerwerk-2026.wav");
+const wavFile = join(outDir, `feuerwerk-2026-${format}.wav`);
 if (withAudio) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const tl = buildTimeline(JSON.parse(readFileSync(join(root, "data", "data.json"), "utf8")));
-  writeWav(wavFile, synthesize(tl));
+  writeWav(wavFile, synthesize(tl, readSample()));
   console.log(`Ton: ${wavFile}`);
 }
 

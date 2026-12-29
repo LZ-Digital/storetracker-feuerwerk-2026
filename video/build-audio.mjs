@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ffmpegPath from "ffmpeg-static";
 import { buildTimeline } from "../src/timeline.js";
-import { synthesize, writeWav } from "./audio.mjs";
+import { readSample, synthesize, writeWav } from "./audio.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outFile = join(root, "audio", "feuerwerk-2026.m4a");
@@ -15,7 +15,7 @@ const wav = join(tmpdir(), `feuerwerk-2026-${process.pid}.wav`);
 mkdirSync(dirname(outFile), { recursive: true });
 
 const tl = buildTimeline(JSON.parse(readFileSync(join(root, "data", "data.json"), "utf8")));
-writeWav(wav, synthesize(tl));
+writeWav(wav, synthesize(tl, readSample()));
 const r = spawnSync(ffmpegPath, ["-y", "-loglevel", "error", "-i", wav, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outFile], { stdio: "inherit" });
 rmSync(wav, { force: true });
 if (r.status !== 0) throw new Error(`ffmpeg exit ${r.status}`);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTimeline, monthAt, Clock, INTRO, MONTH, JITTER, OUTRO } from "../src/timeline.js";
+import { buildTimeline, monthAt, Clock, INTRO, MONTH, JITTER, OUTRO, monthProgress } from "../src/timeline.js";
 
 function sampleData(months = 11) {
   const months_available = [];
@@ -15,11 +15,11 @@ function sampleData(months = 11) {
 }
 
 test("Konstanten laut Spec", () => {
-  assert.deepEqual([INTRO, MONTH, JITTER, OUTRO], [3, 5, 0.85, 5]);
+  assert.deepEqual([INTRO, MONTH, JITTER, OUTRO], [3, 5, 0.85, 18]);
 });
 
 test("Dauer bei 11 Monaten", () => {
-  assert.equal(buildTimeline(sampleData()).duration, 3 + 55 + 5);
+  assert.equal(buildTimeline(sampleData()).duration, 3 + 55 + 18);
 });
 
 test("t0 liegt im Jitter-Fenster des Monats", () => {
@@ -88,4 +88,16 @@ test("Mit Maus: kein Autoplay, bevor der Mauszeiger das Embed berührt hat", () 
   assert.equal(shouldAutoResume({ userPaused: false, t: 0, duration: 63, waitingForPointer: false }), true);
   // ohne Angabe (Touch-Geräte): wie bisher beim Sichtbarwerden
   assert.equal(shouldAutoResume({ userPaused: false, t: 0, duration: 63 }), true);
+});
+
+test("Zeitleiste füllt sich fortlaufend: vor dem Monat 0, mittendrin anteilig, danach 1", () => {
+  const tl = buildTimeline({ year: 2026, months_available: ["2026-01", "2026-02"], events: [], stars: [] });
+  const [jan, feb, mar] = tl.months;
+  assert.equal(monthProgress(jan, 0), 0);
+  assert.equal(monthProgress(jan, jan.start), 0);
+  assert.equal(monthProgress(jan, (jan.start + jan.end) / 2), 0.5);
+  assert.equal(monthProgress(jan, feb.start), 1);
+  assert.equal(monthProgress(feb, feb.start), 0);
+  assert.equal(monthProgress(feb, tl.duration), 1);
+  assert.equal(monthProgress(mar, tl.duration), 0, "Monat ohne Daten bleibt leer");
 });

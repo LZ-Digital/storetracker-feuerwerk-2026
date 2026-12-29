@@ -1,20 +1,22 @@
-// Tonspur fürs Video: synthetisches Feuerwerk, passend zu jeder Rakete (keine Samples, keine Lizenzfragen).
-// Pro Rakete: kurzes hohes Pfeifen (Whistle), dumpfer Knall (Burst), dann Knistern (Crackle); dazu Hall wie im Freien. Deterministisch über den Ereignis-Schlüssel.
-// In dichten Monaten wird jede einzelne Rakete leiser (Dichte^-0,3) und nur ein Teil pfeift:
-// Oktober/November bleiben hörbar der Höhepunkt, klingen aber nicht nach Dauerbeschuss.
-import { writeFileSync } from "node:fs";
+// Tonspur aus einer Aufnahme (Mixkit, „Sound Effects Free License“): Pfeifen während des Flugs, Knall zur Explosion.
+// Die Einzeldatei darf laut Lizenz nicht weitergegeben werden. Sie liegt deshalb nur lokal unter video/samples/
+// (per .gitignore ausgeschlossen); veröffentlicht wird nur die fertige Mischung.
+// Deterministisch über den Ereignis-Schlüssel. In dichten Monaten wird jede Rakete leiser und nur ein Teil pfeift.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { mulberry32, seedFromKey } from "../src/prng.js";
 import { FLIGHT } from "../src/fireworks.js";
 
 export const SAMPLE_RATE = 48000;
-const TARGET_RMS_DB = -20; // Pegel der lauten Passagen vor dem Begrenzer
+export const SAMPLE_FILE = join(dirname(fileURLToPath(import.meta.url)), "samples", "storecracker.wav");
+/** Abschnitte der Aufnahme in s; die Pause zwischen Pfeifen und Knall entfällt. */
+export const SEGMENTS = { whistle: { from: 0.26, to: 1.0 }, burst: { from: 1.45, to: 2.6 } };
+const TARGET_RMS_DB = -32; // bewusst sehr dezent
+const LIMIT = 0.3;         // Spitzen werden weich darunter begrenzt
 const DENSITY_EXP = 0.3;
-const WHISTLE = 0.3, WHISTLE_GAIN = 0.18; // s, Pegel
-const BURST_GAIN = 0.5, CRACKLE_GAIN = 0.13;
-const REVERB = { room: 0.5, damp: 0.5, wet: 6, whistleSend: 0.2 };
+const WHISTLE_GAIN = 0.12, BURST_GAIN = 1; // das Pfeifen ist in der Aufnahme viel lauter als der Knall
 const CENTER_LON = 10.45, HALF_SPAN_LON = 4.7, PAN_WIDTH = 0.7;
-
-const lpCoef = (fc, sr) => 1 - Math.exp((-2 * Math.PI * fc) / sr);
 
 /** Anzahl Explosionen im Fenster ±0,5 s um jede Explosion (Ereignisse sind nach t0 sortiert). */
 function burstDensity(times) {
@@ -29,127 +31,45 @@ function burstDensity(times) {
 }
 
 /**
- * Kleiner Freeverb (Schroeder/Moorer): 8 gedämpfte Kammfilter + 4 Allpässe je Kanal.
- * Mono hinein, Stereo heraus; Nachhall ca. 1 s.
- */
-function reverb(input, sampleRate, { room, damp }) {
-  const k = sampleRate / 44100;
-  const combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617];
-  const alls = [556, 441, 341, 225];
-  const feedback = room * 0.28 + 0.7;
-  const channel = (spread) => {
-    const out = new Float32Array(input.length);
-    const cb = combs.map((c) => ({ buf: new Float32Array(Math.round((c + spread) * k)), i: 0, store: 0 }));
-    const ab = alls.map((a) => ({ buf: new Float32Array(Math.round((a + spread) * k)), i: 0 }));
-    for (let n = 0; n < input.length; n++) {
-      const x = input[n] * 0.015;
-      let y = 0;
-      for (const c of cb) {
-        const o = c.buf[c.i];
-        c.store = o * (1 - damp) + c.store * damp;
-        c.buf[c.i] = x + c.store * feedback;
-        if (++c.i >= c.buf.length) c.i = 0;
-        y += o;
-      }
-      for (const a of ab) {
-        const o = a.buf[a.i];
-        a.buf[a.i] = y + o * 0.5;
-        y = o - y;
-        if (++a.i >= a.buf.length) a.i = 0;
-      }
-      out[n] = y;
-    }
-    return out;
-  };
-  return [channel(0), channel(23)];
-}
-
-/**
- * @param timeline Ergebnis von buildTimeline (events mit t0, type, lon, k)
+ * @param timeline Ergebnis von buildTimeline (events mit t0, lon, k)
+ * @param {{data: Float32Array, sampleRate: number}} sample Aufnahme, mono
  * @returns {{left: Float32Array, right: Float32Array, sampleRate: number}}
  */
-export function synthesize(timeline, sampleRate = SAMPLE_RATE) {
+export function synthesize(timeline, sample, sampleRate = SAMPLE_RATE) {
   const n = Math.ceil(timeline.duration * sampleRate);
   const L = new Float32Array(n), R = new Float32Array(n);
-  const events = timeline.events;
-  const density = burstDensity(events.map((e) => e.t0 + FLIGHT));
+  const density = burstDensity(timeline.events.map((e) => e.t0 + FLIGHT));
 
-  const S = new Float32Array(n); // Hall-Bus (mono)
-  const add = (i, v, gl, gr, send = 1) => {
-    if (i >= 0 && i < n) { L[i] += v * gl; R[i] += v * gr; S[i] += v * send; }
+  /** Mischt einen Abschnitt ab Zeit at ein; speed ändert Tonhöhe und Länge, kurze Blenden vermeiden Knackser. */
+  const place = ({ from, to }, at, speed, gl, gr) => {
+    const len = Math.floor(((to - from) / speed) * sampleRate);
+    const start = Math.round(at * sampleRate), step = (speed * sample.sampleRate) / sampleRate;
+    const fadeIn = 0.002 * sampleRate, fadeOut = 0.03 * sampleRate;
+    for (let j = 0; j < len && start + j < n; j++) {
+      const pos = from * sample.sampleRate + j * step, i = Math.floor(pos), f = pos - i;
+      const v = (sample.data[i] ?? 0) * (1 - f) + (sample.data[i + 1] ?? 0) * f;
+      const env = Math.min(1, j / fadeIn, (len - j) / fadeOut);
+      L[start + j] += v * env * gl;
+      R[start + j] += v * env * gr;
+    }
   };
 
-  events.forEach((e, idx) => {
+  timeline.events.forEach((e, idx) => {
     const rng = mulberry32(seedFromKey(`${e.k}:audio`));
-    const noise = () => rng() * 2 - 1;
     const d = density[idx];
-    const g = Math.pow(Math.max(1, d / 2), -DENSITY_EXP);
-    const dist = 0.45 + 0.55 * rng();                       // nah = laut und hell, fern = leise und dumpf
+    const g = Math.pow(Math.max(1, d / 2), -DENSITY_EXP) * (0.45 + 0.55 * rng()); // nah = laut, fern = leise
+    const speed = 0.94 + 0.16 * rng(); // leichte Unterschiede, damit nicht jede Rakete gleich klingt
     const pan = Math.max(-1, Math.min(1, (e.lon - CENTER_LON) / HALF_SPAN_LON)) * PAN_WIDTH;
-    const gl = Math.cos(((pan + 1) * Math.PI) / 4), gr = Math.sin(((pan + 1) * Math.PI) / 4);
-    const s0 = Math.round(e.t0 * sampleRate);
-    const sb = Math.round((e.t0 + FLIGHT) * sampleRate);
-
-    // 1) Pfeifen: kurzer hoher Ton (3–4,6 kHz), der in den letzten 0,3 s des Aufstiegs nach oben gleitet,
-    //    mit etwas Zischen darunter (nur ein Teil der Raketen, wenn es dicht wird)
+    const gl = g * Math.cos(((pan + 1) * Math.PI) / 4), gr = g * Math.sin(((pan + 1) * Math.PI) / 4);
+    const tb = e.t0 + FLIGHT;
     if (rng() < Math.min(1, 3 / d)) {
-      const len = Math.round(WHISTLE * sampleRate);
-      const sw = sb - len;
-      const fLow = 3000 + 300 * rng(), fHigh = fLow + 1000 + 300 * rng();
-      let ph = 0, lp1 = 0, lp2 = 0;
-      for (let j = 0; j < len; j++) {
-        const p = j / len;
-        const vib = 1 + 0.004 * Math.sin((2 * Math.PI * 28 * j) / sampleRate); // leichtes Vibrato
-        ph += (2 * Math.PI * (fLow + (fHigh - fLow) * p) * vib) / sampleRate;
-        const x = noise();
-        lp1 += lpCoef(8000, sampleRate) * (x - lp1);
-        lp2 += lpCoef(3500, sampleRate) * (lp1 - lp2);
-        const env = p * p * Math.min(1, (len - j) / (0.012 * sampleRate)); // schwillt von leise zu laut an
-        add(sw + j, (Math.sin(ph) + 0.6 * (lp1 - lp2)) * env * WHISTLE_GAIN * g * dist, gl, gr, REVERB.whistleSend);
-      }
+      const { from, to } = SEGMENTS.whistle;
+      place(SEGMENTS.whistle, tb - (to - from) / speed, speed, gl * WHISTLE_GAIN, gr * WHISTLE_GAIN);
     }
-
-    // 2) Knall: gedämpfter Anschlag (kein Hochton-Riss) + Körper + tiefer Wumms
-    const bl = Math.round(0.5 * sampleRate);
-    const boomHi = (e.type === "closed" ? 70 : 85) + 10 * rng(), boomLo = 45;
-    let a1 = 0, a2 = 0, b1 = 0, b2 = 0, ph = 0;
-    const ca = lpCoef(1800 + 1200 * dist, sampleRate), cb = lpCoef(600, sampleRate);
-    for (let j = 0; j < bl; j++) {
-      const tau = j / sampleRate;
-      const x = noise();
-      a1 += ca * (x - a1); a2 += ca * (a1 - a2);
-      b1 += cb * (x - b1); b2 += cb * (b1 - b2);
-      ph += (2 * Math.PI * (boomLo + (boomHi - boomLo) * Math.exp(-tau / 0.05))) / sampleRate;
-      const v =
-        a2 * Math.exp(-tau / 0.012) * 2.0 +
-        b2 * Math.exp(-tau / 0.07) * 3.0 +
-        Math.sin(ph) * Math.exp(-tau / 0.14) * 0.5;
-      add(sb + j, v * Math.min(1, tau / 0.0015) * BURST_GAIN * g * dist, gl, gr);
-    }
-
-    // 3) Knistern: viele kurze Knackser (1,5–4 ms, Mittenband), die nach ~0,3 s einsetzen und ausdünnen
-    const pops = 25 + Math.floor(rng() * 30);
-    const cl = lpCoef(4500, sampleRate), ch = lpCoef(1200, sampleRate);
-    for (let c = 0; c < pops; c++) {
-      const dt = 0.3 + 1.0 * Math.pow(rng(), 1.4);
-      const plen = Math.round((0.0015 + 0.0025 * rng()) * sampleRate);
-      const amp = CRACKLE_GAIN * g * dist * (0.3 + 0.7 * rng()) * Math.exp(-(dt - 0.3) / 0.7);
-      const sc = sb + Math.round(dt * sampleRate);
-      let l1 = 0, h1 = 0;
-      for (let j = 0; j < plen; j++) {
-        const x = noise();
-        l1 += cl * (x - l1); h1 += ch * (x - h1);
-        const env = (1 - j / plen) ** 2;
-        add(sc + j, (l1 - h1) * env * amp * 4, gl, gr);
-      }
-    }
+    place(SEGMENTS.burst, tb, speed, gl * BURST_GAIN, gr * BURST_GAIN);
   });
 
-  // Hall dazumischen
-  const [wl, wr] = reverb(S, sampleRate, REVERB);
-  for (let i = 0; i < n; i++) { L[i] += wl[i] * REVERB.wet; R[i] += wr[i] * REVERB.wet; }
-
-  // Pegel: RMS über die hörbaren Abschnitte auf TARGET_RMS_DB, dann sanfter Begrenzer statt hartem Clipping
+  // Pegel: RMS über die hörbaren Abschnitte auf TARGET_RMS_DB, Spitzen weich begrenzen
   let sum = 0, cnt = 0;
   for (let i = 0; i < n; i++) {
     const v = L[i] * L[i] + R[i] * R[i];
@@ -157,10 +77,31 @@ export function synthesize(timeline, sampleRate = SAMPLE_RATE) {
   }
   const gain = cnt ? Math.pow(10, TARGET_RMS_DB / 20) / Math.sqrt(sum / cnt) : 1;
   for (let i = 0; i < n; i++) {
-    L[i] = Math.tanh(L[i] * gain) * 0.9;
-    R[i] = Math.tanh(R[i] * gain) * 0.9;
+    L[i] = Math.tanh((L[i] * gain) / LIMIT) * LIMIT;
+    R[i] = Math.tanh((R[i] * gain) / LIMIT) * LIMIT;
   }
   return { left: L, right: R, sampleRate };
+}
+
+/** Liest die Aufnahme (16-Bit-PCM-WAV) und mischt sie auf mono. */
+export function readSample(path = SAMPLE_FILE) {
+  if (!existsSync(path)) {
+    throw new Error(`Aufnahme fehlt: ${path}\nSie liegt aus Lizenzgründen nicht im Repo, siehe README, Abschnitt „Ton“.`);
+  }
+  const buf = readFileSync(path);
+  let fmt, data;
+  for (let p = 12; p + 8 <= buf.length; ) {
+    const id = buf.toString("latin1", p, p + 4), size = buf.readUInt32LE(p + 4);
+    if (id === "fmt ") fmt = { format: buf.readUInt16LE(p + 8), channels: buf.readUInt16LE(p + 10), sampleRate: buf.readUInt32LE(p + 12), bits: buf.readUInt16LE(p + 22) };
+    if (id === "data") data = buf.subarray(p + 8, p + 8 + size);
+    p += 8 + size + (size % 2);
+  }
+  if (!fmt || !data || fmt.bits !== 16) throw new Error(`${path}: erwartet wird eine 16-Bit-PCM-WAV`);
+  const out = new Float32Array(Math.floor(data.length / 2 / fmt.channels));
+  for (let i = 0; i < out.length; i++) {
+    for (let c = 0; c < fmt.channels; c++) out[i] += data.readInt16LE((i * fmt.channels + c) * 2) / 32768 / fmt.channels;
+  }
+  return { data: out, sampleRate: fmt.sampleRate };
 }
 
 /** 16-Bit-PCM-WAV, stereo. */

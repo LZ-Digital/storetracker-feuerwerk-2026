@@ -8,8 +8,13 @@ export const MARKUP = `
     <div class="month" data-el="month" aria-live="off"></div>
   </header>
 
+  <button type="button" class="replay" data-el="replayBtn" hidden>
+    <span class="replay-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+    <span>Noch einmal abspielen?</span>
+  </button>
+
   <div class="map-area" data-el="mapArea" role="img"
-       aria-label="Animierte Deutschlandkarte: Filialveränderungen im Handel 2026 als Feuerwerk, Monat für Monat.">
+       aria-label="Animierte Deutschlandkarte: Filialveränderungen im Handel 2026 als Feuerwerk, Monat für Monat. Zum Schluss: Die LZ wünscht frohes Neues Jahr.">
     <p class="hint" data-el="hint" hidden>Zum Starten mit der Maus auf die Karte</p>
   </div>
 

@@ -68,6 +68,22 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
   border: 1px solid #33456f; background: rgba(11, 22, 48, 0.8);
   color: #e8eefc; font-size: max(12px, calc(var(--u) * 24));
 }
+/* Nach dem Ende: Frage mit Play-Knopf, mittig zur Karte unter dem Schlusstext (Position setzt app.js) */
+.replay {
+  position: absolute; left: var(--replay-x, 50%); top: var(--replay-y, 80%); transform: translate(-50%, -50%);
+  z-index: 3; display: flex; align-items: center; gap: 0.7em;
+  padding: 0.5em 1.3em 0.5em 0.5em; border-radius: 999px; border: 1px solid #33456f;
+  background: rgba(11, 22, 48, 0.88); color: #e8eefc; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: max(15px, calc(var(--u) * 30)); white-space: nowrap;
+}
+.replay[hidden] { display: none; }
+.replay-icon {
+  display: grid; place-items: center; width: 2.4em; height: 2.4em;
+  border-radius: 50%; background: #e8eefc; color: #0b1630;
+}
+.replay-icon svg { width: 60%; height: 60%; display: block; }
+.replay:hover .replay-icon { background: #fff; }
+.replay:focus-visible { outline: 2px solid #F59E0B; outline-offset: 2px; }
 .month {
   font-weight: 400;
   font-size: calc(var(--u) * 44);
@@ -113,17 +129,23 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
   list-style: none;
   display: flex;
   flex: 1;
-  gap: calc(var(--u) * 4);
   font-size: calc(var(--u) * 21);
 }
 .timeline li {
   flex: 1;
   text-align: center;
-  padding: calc(var(--u) * 6) 0;
-  border-top: calc(var(--u) * 3) solid #22314f;
+  position: relative;
+  padding: calc(var(--u) * 11) 0 calc(var(--u) * 6);
   color: #7f8fb3;
   white-space: nowrap;
 }
+/* Durchgehender Balken: Spur (::before) und Füllung (::after), --p (0–1) setzt app.js pro Bild */
+.timeline li::before, .timeline li::after {
+  content: ""; position: absolute; top: 0; left: 0;
+  width: 100%; height: max(3px, calc(var(--u) * 5));
+  background: #22314f; pointer-events: none;
+}
+.timeline li::after { background: #e8eefc; transform: scaleX(var(--p, 0)); transform-origin: left; }
 .timeline button {
   all: unset;
   display: block;
@@ -131,9 +153,10 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
   cursor: pointer;
 }
 .timeline button:focus-visible { outline: 2px solid #F59E0B; outline-offset: 2px; border-radius: 2px; }
-.timeline li.past { border-top-color: #5b6d96; color: #b9c7e6; }
-.timeline li.current { border-top-color: #e8eefc; color: #fff; font-weight: 700; }
-.timeline li.missing { color: #3d4b6b; border-top-style: dashed; cursor: default; }
+.timeline li.reached { color: #fff; }
+.timeline li.current { font-weight: 700; }
+.timeline li.missing { color: #3d4b6b; cursor: default; }
+.timeline li.missing::before { background: repeating-linear-gradient(90deg, #22314f 0 4px, transparent 4px 8px); }
 .timeline .short { display: none; }
 .pending { font-size: calc(var(--u) * 19); color: #7f8fb3; text-align: right; margin-top: calc(var(--u) * 4); }
 .pending:empty { display: none; }
@@ -216,6 +239,13 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
 /* Video-Rendering: feste Pixelgröße, keine Bedienung */
 .stage.render .controls { display: none; }
 
+/* Mobil: Zeitleiste in voller Breite, Knöpfe in eigener Zeile darunter */
+@container sc (max-width: 600px) {
+  .stage.f-embed .bar { flex-wrap: wrap; row-gap: 10px; }
+  .stage.f-embed .timeline { order: -1; flex: 1 1 100%; }
+  .stage.f-embed .controls { flex: 1 1 100%; justify-content: center; gap: 14px; }
+  .stage.f-embed .controls button { width: 40px; height: 40px; font-size: 16px; }
+}
 @container sc (max-width: 480px) {
   .stage.f-embed .legend { font-size: 10px; gap: 8px; }
   .stage.f-embed .legend li { gap: 4px; }
@@ -226,17 +256,11 @@ canvas[data-el="sky"] { position: absolute; inset: 0; width: 100%; height: 100%;
   .stage.f-embed .title { font-size: 22px; }
   .stage.f-embed .month { font-size: 18px; }
 }
-@container sc (max-width: 400px) {
+@container sc (max-width: 330px) {
   .stage.f-embed .timeline .long { display: none; }
   .stage.f-embed .timeline .short { display: inline; }
 }
 /* Sehr schmale Embeds: Legende in gleichmäßigen Spalten (2, bei extrem schmal 1) */
 @container sc (max-width: 380px) {
   .stage.f-embed .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 4px 8px; }
-}
-/* Unter 360 px: Knöpfe in eigener Zeile, Zeitleiste darunter in voller Breite */
-@container sc (max-width: 359px) {
-  .stage.f-embed .bar { flex-wrap: wrap; row-gap: 8px; }
-  .stage.f-embed .timeline { flex: 1 1 100%; }
-  .stage.f-embed .controls button { width: 30px; height: 30px; min-width: 30px; min-height: 30px; font-size: 12px; }
 }
